@@ -1,0 +1,23 @@
+import tensorflow as tf
+import numpy as np
+
+# Gerar dados de exemplo (simulando somas de BacBo como entrada)
+# Exemplo de entrada (somas de Azul e Vermelho)
+X = np.array([[8, 6], [9, 5], [7, 7], [10, 6], [8, 8], [5, 4]])  # Entradas somaAzul e somaVermelho
+y = np.array([1, 0, 1, 1, 0, 0])  # Saídas 1 para Azul, 0 para Vermelho
+
+# Criar um modelo simples com TensorFlow
+model = tf.keras.Sequential([
+    tf.keras.layers.Dense(16, activation='relu', input_shape=(2,)),
+    tf.keras.layers.Dense(8, activation='relu'),
+    tf.keras.layers.Dense(1, activation='sigmoid')
+])
+
+# Compilar o modelo
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+# Treinar o modelo
+model.fit(X, y, epochs=10)
+
+# Salvar o modelo no formato TensorFlow.js
+model.save('modelo')

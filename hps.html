@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Previsão BacBo IA 🎲</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: #121212;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 32px;
+      color: #FFD700;
+      margin-bottom: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      padding: 20px;
+      background: #2c3e50;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .input-group {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 45%;
+      padding: 10px;
+      font-size: 18px;
+      border-radius: 8px;
+      border: 2px solid #34495e;
+      background-color: #34495e;
+      color: #fff;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      background: linear-gradient(45deg, #3498db, #e74c3c);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: linear-gradient(45deg, #2ecc71, #f39c12);
+    }
+
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border: 1px solid #555;
+    }
+
+    th {
+      background-color: #34495e;
+      color: #fff;
+    }
+
+    td {
+      background-color: #2c3e50;
+    }
+
+    tr:hover {
+      background-color: #1abc9c;
+    }
+
+    #feedback {
+      margin-top: 20px;
+      font-size: 20px;
+      color: #3498db;
+    }
+  </style>
+</head>
+<body>
+  <h1>BacBo IA 🎲 Previsão em Tempo Real</h1>
+  <div class="container">
+    <!-- Formulário de Entrada -->
+    <div class="input-group">
+      <input type="number" id="somaAzul" min="2" max="12" placeholder="Soma Azul" />
+      <input type="number" id="somaVermelho" min="2" max="12" placeholder="Soma Vermelho" />
+    </div>
+    <button onclick="registrar()">Registrar Resultado</button>
+    <button onclick="limparHistorico()">Limpar Histórico</button>
+    <div id="feedback"></div>
+
+    <!-- Histórico -->
+    <h3>Histórico de Rodadas</h3>
+    <table id="historicoTable">
+      <thead>
+        <tr>
+          <th>Rodada</th>
+          <th>Soma Azul</th>
+          <th>Soma Vermelho</th>
+          <th>Resultado</th>
+          <th>Previsão</th>
+        </tr>
+      </thead>
+      <tbody id="historicoBody">
+        <!-- Histórico será atualizado aqui -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    let modelo;
+    let historico = [];
+
+    // Função para carregar o modelo TensorFlow.js
+    async function carregarModelo() {
+      try {
+        modelo = await tf.loadLayersModel('https://example.com/path/to/your/modelo_lstm/modelo.json'); // Atualize com o caminho correto
+        console.log('Modelo carregado com sucesso!');
+      } catch (error) {
+        console.error('Erro ao carregar o modelo:', error);
+        document.getElementById('feedback').innerHTML = 'Erro ao carregar o modelo!';
+      }
+    }
+
+    // Função para registrar o resultado e realizar a previsão
+    async function registrar() {
+      const azul = parseInt(document.getElementById("somaAzul").value);
+      const vermelho = parseInt(document.getElementById("somaVermelho").value);
+
+      if (isNaN(azul) || isNaN(vermelho)) {
+        document.getElementById("feedback").innerHTML = "Por favor, preencha ambas as somas!";
+        return;
+      }
+
+      // Registrar a rodada
+      const resultado = azul === vermelho ? "EMPATE" : (azul > vermelho ? "AZUL" : "VERMELHO");
+
+      historico.push({
+        rodada: historico.length + 1,
+        somaAzul: azul,
+        somaVermelho: vermelho,
+        resultado: resultado
+      });
+
+      // Atualizar o histórico na tela
+      atualizarHistorico();
+
+      // Chamar a função de previsão
+      await fazerPrevisao();
+    }
+
+    // Função para atualizar o histórico na tabela
+    function atualizarHistorico() {
+      const tabelaHistorico = document.getElementById("historicoBody");
+      tabelaHistorico.innerHTML = "";
+
+      historico.forEach((r) => {
+        tabelaHistorico.innerHTML += `
+          <tr>
+            <td>${r.rodada}</td>
+            <td>${r.somaAzul}</td>
+            <td>${r.somaVermelho}</td>
+            <td>${r.resultado}</td>
+            <td>${r.previsao || "Aguardando..."}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // Função para fazer a previsão com o modelo
+    async function fazerPrevisao() {
+      if (!modelo) {
+        alert('Modelo não carregado!');
+        return;
+      }
+
+      // Usar o último registro para prever
+      const ultimoRegistro = historico[historico.length - 1];
+      const dadosEntrada = [
+        [ultimoRegistro.somaAzul, ultimoRegistro.somaVermelho]
+      ];
+
+      // Converter dados para tensor
+      const entradaTensor = tf.tensor2d(dadosEntrada, [1, 2]);
+
+      // Fazer a previsão
+      const previsao = modelo.predict(entradaTensor);
+
+      // Processar a previsão
+      previsao.array().then((pred) => {
+        const previsaoResultado = pred[0][0] > 0.5 ? 'Azul' : 'Vermelho';
+
+        // Atualizar previsão no histórico
+        historico[historico.length - 1].previsao = previsaoResultado;
+
+        // Atualizar o histórico na tela
+        atualizarHistorico();
+
+        // Exibir o feedback para o usuário
+        document.getElementById("feedback").innerHTML = `Próxima Previsão: ${previsaoResultado}`;
+      });
+    }
+
+    // Função para limpar o histórico
+    function limparHistorico() {
+      historico = [];
+      atualizarHistorico();
+      document.getElementById("feedback").innerHTML = "Histórico limpo com sucesso!";
+    }
+
+    // Carregar o modelo quando a página for carregada
+    window.onload = carregarModelo;
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+const modelo = await tf.loadLayersModel('https://seu-usuario.github.io/seu-repositorio/modelo/modelo.json');
